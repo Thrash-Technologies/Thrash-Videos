@@ -1,0 +1,9 @@
+{
+"name": "Thrash Video Tools",
+"short_name": "Thrash Video Tools",
+"start_url": "index.html",
+"display": "standalone",
+"background_color": "#0f0f0f",
+"theme_color": "#0f0f0f",
+"description": "Local-first browser video utilities. Compress, trim, GIF, extract audio, and frames. No uploads."
+}

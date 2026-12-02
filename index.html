@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Thrash Video Tools</title><link rel="manifest" href="manifest.json"><style>
+:root{--bg:#1b1b1b;--panel:#242424;--card:#1f1f1f;--field:#141414;--border:#3a3a3a;--text:#d9d9d9;--heading:#fafafa;--muted:#8f8f8f;--accent:#fed001;--ink:#1b1b1b;--err:#ff6b6b;--ok:#7ed957;--font:"DM Sans","Inter","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;}
+a{color:var(--accent);text-decoration:underline;}
+
+/* Header */
+.app-header{background:var(--panel);border-bottom:2px solid var(--accent);padding:16px 24px;}
+.header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.app-header h1{font-size:17px;color:var(--heading);}
+.app-header h1 .accent{color:var(--accent);}
+.tagline{font-size:12.5px;color:var(--muted);margin-top:3px;}
+.badge{display:inline-block;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:auto;}
+
+/* Shell */
+.app-shell{display:flex;max-width:1100px;margin:24px auto;padding:0 16px;gap:24px;flex:1;}
+@media (max-width:900px){.app-shell{flex-direction:column;}.file-panel{width:100%;}}
+
+/* Nav */
+.tool-nav{display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-shrink:0;}
+.nav-item{background:transparent;border:none;color:var(--muted);padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;border-bottom:2px solid transparent;}
+.nav-item:hover{color:var(--text);}
+.nav-item.active{color:var(--accent);font-weight:700;border-bottom-color:var(--accent);}
+
+/* Panels */
+.file-panel{width:300px;flex-shrink:0;}
+.work-area{flex:1;min-width:0;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.45);}
+.file-card{display:flex;flex-direction:column;gap:12px;}
+.file-card h2{font-size:13px;color:var(--accent);margin-bottom:2px;}
+
+/* Drop zone */
+.drop-zone{border:2px dashed var(--border);border-radius:6px;padding:18px 12px;text-align:center;cursor:pointer;background:var(--field);transition:border-color .2s;}
+.drop-zone.dragover{border-color:var(--accent);background:#2a2a2a;}
+.drop-hint{color:var(--muted);font-size:12.5px;margin-bottom:8px;}
+.drop-zone input{display:none;}
+
+/* File info */
+.file-info{font-size:12.5px;color:var(--muted);}
+.file-meta{display:flex;justify-content:space-between;gap:8px;margin:6px 0;}
+.meta-label{color:var(--muted);white-space:nowrap;}
+.meta-value{color:var(--text);overflow-wrap:break-word;}
+
+/* Tool panel */
+.tool-panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.45);}
+.tool-panel.active{display:block;}
+.tool-panel h2{font-size:14px;color:var(--accent);margin-bottom:4px;}
+.tool-desc{color:var(--muted);font-size:12.5px;margin-bottom:16px;}
+
+/* Controls */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+.field select,.field input[type="text"],.field input[type="number"]{background:var(--field);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px;font-family:inherit;}
+.field select:focus,.field input:focus{outline:none;border-color:var(--accent);}
+
+/* Actions */
+.actions{display:flex;gap:10px;margin-bottom:16px;}
+.btn{border:none;border-radius:6px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;background:var(--field);color:var(--text);border:1px solid var(--border);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:var(--ink);font-weight:700;}
+.btn-primary:hover:not(:disabled){background:#e6be00;}
+.btn-success{background:var(--ok);color:#0b1f0e;font-weight:700;}
+.btn-success:hover:not(:disabled){background:#6cc04a;}
+
+/* Status / output */
+.status{font-size:12.5px;min-height:1.2em;margin-bottom:12px;color:var(--muted);}
+.status.processing{color:var(--accent);font-weight:700;}
+.status.failed{color:var(--err);}
+.status.completed{color:var(--ok);}
+.output{border-top:1px solid var(--border);padding-top:14px;margin-top:16px;}
+.output h3{font-size:13px;color:var(--accent);margin-bottom:8px;}
+.output-meta{font-size:12.5px;color:var(--muted);margin:6px 0;}
+.output-meta .meta-label{white-space:nowrap;}
+
+/* Preview */
+.preview-wrap{width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border);}
+.preview-wrap video{width:100%;height:100%;object-fit:contain;background:#000;display:block;}
+
+/* Hints */
+.hint{font-size:11.5px;color:#b07a10;margin-bottom:10px;padding:8px;background:rgba(240,173,78,.1);border-radius:6px;border:1px dashed rgba(240,173,78,.4);}
+
+/* Frames */
+.frame-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px;max-height:420px;overflow-y:auto;}
+.frame-item{background:var(--field);border:1px solid var(--border);border-radius:6px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.frame-item img{max-width:100px;max-height:100px;object-fit:cover;border-radius:4px;background:#000;}
+.frame-item .ts{font-size:11px;color:var(--muted);text-align:center;}
+.frame-item .dl{font-size:11px;color:var(--accent);text-decoration:underline;cursor:pointer;}
+.frame-item .dl:hover{color:#e6be00;}
+
+/* Toast / footer */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:6px;z-index:50;font-size:12.5px;display:none;}
+.app-footer{background:var(--panel);border-top:1px solid var(--border);padding:16px 24px;margin-top:auto;font-size:11.5px;color:var(--muted);text-align:center;}
+
+/* Status bar colors */
+.err{color:var(--err);}.ok{color:var(--ok);}.info{color:var(--muted);}
+</style></head><body>
+<header class="app-header"><div class="header-inner"><div><h1>Thrash <span class="accent">Video</span> Tools</h1><div class="tagline">Local-first video utilities. No uploads. No accounts. No ads.</div></div><span class="badge">GitHub Pages</span></div></header>
+
+<div class="app-shell">
+<nav class="tool-nav" aria-label="Choose a utility"><button class="nav-item active" data-tool="compressor" aria-pressed="true">Video Compressor</button><button class="nav-item" data-tool="trimmer" aria-pressed="false">Video Trimmer</button><button class="nav-item" data-tool="gif" aria-pressed="false">Video to GIF</button><button class="nav-item" data-tool="audio" aria-pressed="false">Extract Audio</button><button class="nav-item" data-tool="frames" aria-pressed="false">Video to Frames</button></nav>
+
+<aside class="file-panel"><section class="card file-card"><h2>Input Video</h2><div class="drop-zone" id="dropZone"><p class="drop-hint">Drag a video here, or click to browse</p><input type="file" id="fileInput" accept="video/*"><button class="btn btn-secondary" id="clearFile" style="display:none">Clear file</button></div><div class="file-info" id="fileInfo" style="display:none"><div class="file-meta"><span class="meta-label">File:</span> <span id="metaName" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Size:</span> <span id="metaSize" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Duration:</span> <span id="metaDuration" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Dimensions:</span> <span id="metaDimensions" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Format / Codec:</span> <span id="metaFormat" class="meta-value">—</span></div></div><div id="previewContainer"></div></section></aside>
+
+<section class="work-area">
+<article id="tool-compressor" class="tool-panel active"><h2>Video Compressor</h2><p class="tool-desc">Reduce file size by re-encoding. Processing happens in your browser.</p><div class="controls"><div class="field"><label>Compression preset</label><select id="compPreset"><option value="balanced">Balanced (recommended)</option><option value="low">Low compression</option><option value="high">High compression</option></select></div><div class="field"><label>Resolution</label><select id="compResolution"><option value="original">Original</option><option value="1080p">1080p</option><option value="720p">720p</option><option value="480p">480p</option><option value="360p">360p</option></select></div><div class="field"><label>Output format</label><select id="compFormat"><option value="mp4">MP4</option><option value="webm">WebM</option></select></div></div><div class="actions"><button class="btn btn-primary" id="btnCompress" disabled>Compress video</button></div><div class="status" id="statusCompress"></div><div class="output" id="outputCompress" style="display:none"><h3>Output</h3><div class="output-meta"><span class="meta-label">Output size:</span> <span id="outSizeComp" class="meta-value">—</span></div><div class="output-meta"><span class="meta-label">Size reduction:</span> <span id="outReductionComp" class="meta-value">—</span></div><a class="btn btn-success" id="dlComp" download>Download output</a></div></article>
+
+<article id="tool-trimmer" class="tool-panel"><h2>Video Trimmer</h2><p class="tool-desc">Extract a selected portion of a video.</p><div class="preview-wrap"><video id="previewTrim" controls preload="metadata" playsinline></video></div><div class="controls"><div class="field"><label>Start time (hh:mm:ss.ms)</label><input type="text" id="trimStart" placeholder="00:00:00.000"></div><div class="field"><label>End time (hh:mm:ss.ms)</label><input type="text" id="trimEnd" placeholder="00:00:00.000"></div><div class="field"><label>Output format</label><select id="trimFormat"><option value="mp4">MP4</option><option value="webm">WebM</option></select></div></div><div class="actions"><button class="btn btn-primary" id="btnTrim" disabled>Trim video</button></div><div class="status" id="statusTrim"></div><div class="output" id="outputTrim" style="display:none"><h3>Output</h3><div class="output-meta"><span class="meta-label">Output size:</span> <span id="outSizeTrim" class="meta-value">—</span></div><a class="btn btn-success" id="dlTrim" download>Download output</a></div></article>
+
+<article id="tool-gif" class="tool-panel"><h2>Video to GIF</h2><p class="tool-desc">Convert a video segment to an animated GIF.</p><div class="preview-wrap"><video id="previewGif" controls preload="metadata" playsinline></video></div><div class="controls"><div class="field"><label>Start time</label><input type="text" id="gifStart" placeholder="00:00:00.000"></div><div class="field"><label>End time</label><input type="text" id="gifEnd" placeholder="00:00:00.000"></div><div class="field"><label>Frame rate</label><select id="gifFps"><option value="10">10 FPS</option><option value="5">5 FPS</option><option value="15">15 FPS</option><option value="20">20 FPS</option></select></div><div class="field"><label>Width</label><select id="gifWidth"><option value="480">480 px</option><option value="320">320 px</option><option value="640">640 px</option><option value="custom">Custom width</option></select><input type="number" id="gifWidthCustom" placeholder="px" min="1" max="1920" style="display:none"></div></div><div class="hint">GIFs can become very large with long durations, high frame rates, or large dimensions.</div><div class="actions"><button class="btn btn-primary" id="btnGif" disabled>Generate GIF</button></div><div class="status" id="statusGif"></div><div class="output" id="outputGif" style="display:none"><h3>Output</h3><img id="gifPreview" alt="Generated GIF" style="max-width:100%;border:1px solid #333;margin-bottom:8px"><div class="output-meta"><span class="meta-label">Output size:</span> <span id="outSizeGif" class="meta-value">—</span></div><a class="btn btn-success" id="dlGif" download>Download GIF</a></div></article>
+
+<article id="tool-audio" class="tool-panel"><h2>Extract Audio</h2><p class="tool-desc">Extract the audio stream from a video file.</p><div class="controls"><div class="field"><label>Output format</label><select id="audioFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="aac">AAC</option><option value="flac">FLAC</option></select></div><div class="field" id="audioBitrateField" style="display:none"><label>Bitrate (lossy formats)</label><select id="audioBitrate"><option value="128k">128 kbps</option><option value="192k">192 kbps</option><option value="256k">256 kbps</option><option value="320k">320 kbps</option></select></div></div><div class="actions"><button class="btn btn-primary" id="btnAudio" disabled>Extract audio</button></div><div class="status" id="statusAudio"></div><div class="output" id="outputAudio" style="display:none"><h3>Output</h3><audio id="previewAudio" controls preload="none" style="width:100%;margin-bottom:8px"></audio><div class="output-meta"><span class="meta-label">Output size:</span> <span id="outSizeAudio" class="meta-value">—</span></div><a class="btn btn-success" id="dlAudio" download>Download audio</a></div></article>
+
+<article id="tool-frames" class="tool-panel"><h2>Video to Frames</h2><p class="tool-desc">Extract individual frames as images.</p><div class="preview-wrap"><video id="previewFrames" controls preload="metadata" playsinline></video></div><div class="controls"><div class="field"><label>Extraction mode</label><select id="framesMode"><option value="interval">Interval-based</option><option value="timestamps">Specific timestamps</option></select></div><div class="field"><label>Interval</label><select id="framesInterval"><option value="1">Every 1 second</option><option value="2">Every 2 seconds</option><option value="5">Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="custom">Custom interval (seconds)</option></select><input type="number" id="framesIntervalCustom" placeholder="seconds" min="1" style="display:none"></div><div class="field" id="framesTimestampsField" style="display:none"><label>Timestamps (comma-separated)</label><input type="text" id="framesTimestamps" placeholder="00:00:05.000, 00:00:10.000"></div><div class="field"><label>Format</label><select id="framesFormat"><option value="png">PNG</option><option value="jpg">JPG</option></select></div><div class="field" id="framesQualityField" style="display:none"><label>JPG quality</label><select id="framesQuality"><option value="0.92">High (92%)</option><option value="0.8">Good (80%)</option><option value="0.6">Medium (60%)</option></select></div></div><div class="actions"><button class="btn btn-primary" id="btnFrames" disabled>Extract frames</button></div><div class="status" id="statusFrames"></div><div class="output" id="outputFrames" style="display:none"><h3>Extracted frames</h3><div class="frame-grid" id="frameGrid"></div><div class="output-meta"><span class="meta-label">Frames:</span> <span id="frameCount" class="meta-value">0</span></div><a class="btn btn-success" id="dlFramesZip" download="thrash-frames.zip">Download All as ZIP</a></div></article>
+</section>
+</div>
+
+<footer class="app-footer">Thrash Tech &mdash; Local-first. No uploads. No accounts. No ads.</footer>
+
+<div id="engineToast" class="toast">Loading FFmpeg engine&hellip;</div>
+
+<script src="js/app.js"></script><script src="js/core.js"></script><script src="js/file-handler.js"></script><script src="js/video-preview.js"></script><script src="js/ffmpeg-engine.js"></script><script src="js/video-operations.js"></script><script src="js/zip-handler.js"></script>
+</body></html>

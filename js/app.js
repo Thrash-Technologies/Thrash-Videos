@@ -1,0 +1,154 @@
+/* Thrash Video Tools — application controller */
+
+const app = (() => {
+  const navItems = document.querySelectorAll('.nav-item');
+  const toolPanels = document.querySelectorAll('.tool-panel');
+  const toolButtons = {
+    compressor: document.getElementById('btnCompress'),
+    trimmer: document.getElementById('btnTrim'),
+    gif: document.getElementById('btnGif'),
+    audio: document.getElementById('btnAudio'),
+    frames: document.getElementById('btnFrames'),
+  };
+  const ops = {
+    compressor: videoOperations.compress,
+    trimmer: videoOperations.trim,
+    gif: videoOperations.toGif,
+    audio: videoOperations.extractAudio,
+    frames: videoOperations.extractFrames,
+  };
+  const statusIds = {
+    compressor: 'statusCompress',
+    trimmer: 'statusTrim',
+    gif: 'statusGif',
+    audio: 'statusAudio',
+    frames: 'statusFrames',
+  };
+
+  let currentTool = 'compressor';
+
+  // Register status elements with core
+  Object.entries(statusIds).forEach(([tool, id]) => {
+    core.registerStatus(tool, document.getElementById(id));
+  });
+
+  function showTool(tool) {
+    currentTool = tool;
+    navItems.forEach((n) => {
+      const active = n.dataset.tool === tool;
+      n.classList.toggle('active', active);
+      n.setAttribute('aria-pressed', active);
+    });
+    toolPanels.forEach((p) => {
+      p.classList.toggle('active', p.id === 'tool-' + tool);
+    });
+    // Enable/disable action button based on file presence
+    updateActionButton();
+    core.clearStatus(tool);
+    const output = document.getElementById('output' + tool.charAt(0).toUpperCase() + tool.slice(1));
+    if (output) output.style.display = 'none';
+  }
+
+  function updateActionButton() {
+    const hasFile = !!fileHandler.getCurrentFile();
+    Object.values(toolButtons).forEach((b) => {
+      if (b) b.disabled = !hasFile;
+    });
+  }
+
+  async function runCurrentTool() {
+    const tool = currentTool;
+    const btn = toolButtons[tool];
+    const fn = ops[tool];
+    if (!fn) return;
+
+    btn.disabled = true;
+    try {
+      await fn();
+    } catch (err) {
+      const friendly = core.friendlyError(err);
+      core.setStatus(tool, friendly, 'failed');
+      console.error('[Thrash Video Tools]', err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // Wire per-tool option fields (show/hide dependent inputs)
+  function wireOptions() {
+    // GIF width custom toggle
+    const gifWidth = document.getElementById('gifWidth');
+    const gifCustom = document.getElementById('gifWidthCustom');
+    if (gifWidth && gifCustom) {
+      gifWidth.addEventListener('change', () => {
+        gifCustom.style.display = gifWidth.value === 'custom' ? 'inline-block' : 'none';
+      });
+    }
+    // Frames mode / interval / quality toggles
+    const framesMode = document.getElementById('framesMode');
+    const framesInterval = document.getElementById('framesInterval');
+    const framesIntervalCustom = document.getElementById('framesIntervalCustom');
+    const framesFormat = document.getElementById('framesFormat');
+    const framesQualityField = document.getElementById('framesQualityField');
+    if (framesMode && framesInterval && framesIntervalCustom && framesFormat && framesQualityField) {
+      const refresh = () => {
+        const mode = framesMode.value;
+        const custom = framesInterval.value === 'custom';
+        framesIntervalCustom.style.display = custom ? 'inline-block' : 'none';
+        framesQualityField.style.display = framesFormat.value === 'jpg' ? 'block' : 'none';
+        // show a timestamp input only for specific-timestamps mode
+        const tsInput = document.getElementById('framesTimestamps');
+        if (tsInput) tsInput.style.display = mode === 'timestamps' ? 'block' : 'none';
+      };
+      framesMode.addEventListener('change', refresh);
+      framesInterval.addEventListener('change', refresh);
+      framesFormat.addEventListener('change', refresh);
+      refresh();
+    }
+    // Audio bitrate field only relevant for lossy
+    const audioFormat = document.getElementById('audioFormat');
+    const audioBitrateField = document.getElementById('audioBitrateField');
+    if (audioFormat && audioBitrateField) {
+      audioFormat.addEventListener('change', () => {
+        const lossy = audioFormat.value === 'mp3' || audioFormat.value === 'aac';
+        audioBitrateField.style.display = lossy ? 'block' : 'none';
+      });
+    }
+  }
+
+  function init() {
+    // Tab navigation
+    navItems.forEach((n) => {
+      n.addEventListener('click', () => showTool(n.dataset.tool));
+    });
+
+    // Action buttons
+    Object.entries(toolButtons).forEach(([tool, btn]) => {
+      if (btn) btn.addEventListener('click', () => runCurrentTool());
+    });
+
+    // File handler
+    fileHandler.init((payload) => {
+      updateActionButton();
+      // Attach preview to each tool's video element
+      ['previewTrim', 'previewGif', 'previewFrames'].forEach((vid) => {
+        videoPreview.attach(vid, payload.url);
+      });
+    });
+
+    wireOptions();
+
+    // Show default tool
+    showTool('compressor');
+
+    // Engine preload notice (lazy; loads on first operation)
+    const toast = document.getElementById('engineToast');
+    if (toast) toast.style.display = 'none';
+  }
+
+  return { init };
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  app.init();
+});
