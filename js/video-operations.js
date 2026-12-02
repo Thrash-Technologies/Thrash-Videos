@@ -43,7 +43,7 @@ const videoOperations = (() => {
         if (previewType === 'gif' || previewType === 'image') {
           prev.src = url;
           prev.style.display = 'block';
-        } else if (previewType === 'audio') {
+        } else if (previewType === 'audio' || previewType === 'video') {
           prev.src = url;
           prev.style.display = 'block';
         }
@@ -124,7 +124,7 @@ const videoOperations = (() => {
     const outName = 'output.' + format;
 
     // Fast stream-copy trim when possible; seek before -i for speed
-    const args = ['-ss', core.formatTime(startSec), '-to', core.formatTime(endSec), '-i', 'input', '-c', 'copy', outName];
+    const args = ['-ss', core.formatTime(startSec), '-i', 'input', '-t', core.formatTime(dur), '-c', 'copy', outName];
 
     core.setStatus('trimmer', 'Loading engine...', 'processing');
     const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
@@ -166,16 +166,11 @@ const videoOperations = (() => {
     core.setStatus('gif', 'Preparing...', 'processing');
     const bytes = await readFileBytes(file);
 
-    // Two-pass palette generation for quality
-    const palette = 'palette.png';
-    const args1 = ['-ss', core.formatTime(startSec), '-to', core.formatTime(endSec), '-i', 'input',
-      '-vf', 'fps=' + fps + ',scale=' + width + ':-2:flags=lanczos,palettegen=stats_mode=diff', '-y', palette];
-    await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args: args1, outputName: palette });
-
-    const args2 = ['-ss', core.formatTime(startSec), '-to', core.formatTime(endSec), '-i', 'input', '-i', palette,
-      '-filter_complex', 'fps=' + fps + ',scale=' + width + ':-2:flags=lanczos[x];[x][1:v]paletteuse',
-      '-loop', '0', '-y', 'output.gif'];
-    const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args: args2, outputName: 'output.gif' });
+    const filter = 'fps=' + fps + ',scale=' + width + ':-2:flags=lanczos,split[s0][s1];' +
+      '[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse';
+    const args = ['-ss', core.formatTime(startSec), '-t', core.formatTime(duration), '-i', 'input',
+      '-filter_complex', filter, '-loop', '0', '-y', 'output.gif'];
+    const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: 'output.gif' });
 
     return finishOutput('gif', result, 'output.gif', 'outSizeGif', 'dlGif', 'gifPreview', 'gif');
   }
@@ -184,19 +179,20 @@ const videoOperations = (() => {
   async function extractAudio() {
     const file = await requireFile();
     const format = document.getElementById('audioFormat').value;
-    const meta = await readVideoMeta(file);
 
     // Detect audio stream via ffprobe-like: just attempt; if no audio, ffmpeg errors. We'll try stream copy first for compatible pairs.
     core.setStatus('audio', 'Preparing...', 'processing');
     const bytes = await readFileBytes(file);
     const outName = 'output.' + format;
 
-    // Try stream copy for lossless/compatible (wav/flac/aac from compatible sources); otherwise re-encode.
     let args;
-    if (format === 'wav' || format === 'flac') {
-      args = ['-i', 'input', '-vn', '-c', 'copy', outName];
+    if (format === 'wav') {
+      args = ['-i', 'input', '-vn', '-c:a', 'pcm_s16le', outName];
+    } else if (format === 'flac') {
+      args = ['-i', 'input', '-vn', '-c:a', 'flac', outName];
     } else if (format === 'aac') {
-      args = ['-i', 'input', '-vn', '-c:a', 'aac', '-b:a', '192k', outName];
+      const bitrate = document.getElementById('audioBitrate').value || '128k';
+      args = ['-i', 'input', '-vn', '-c:a', 'aac', '-b:a', bitrate, outName];
     } else { // mp3
       const bitrate = document.getElementById('audioBitrate').value || '128k';
       args = ['-i', 'input', '-vn', '-c:a', 'libmp3lame', '-b:a', bitrate, outName];
@@ -205,8 +201,6 @@ const videoOperations = (() => {
     core.setStatus('audio', 'Loading engine...', 'processing');
     try {
       const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
-      const audioEl = document.getElementById('previewAudio');
-      if (audioEl) { audioEl.src = core.createObjectURL(new Blob([result], { type: mimeFor(outName) })); audioEl.style.display = 'block'; activeBlobUrls.push(audioEl.src); }
       return finishOutput('audio', result, outName, 'outSizeAudio', 'dlAudio', 'previewAudio', 'audio');
     } catch (err) {
       const msg = core.friendlyError(err);
@@ -256,10 +250,14 @@ const videoOperations = (() => {
     }
 
     core.setStatus('frames', 'Loading engine...', 'processing');
-    const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: pattern });
+    await ffmpegEngine.init();
+    const ff = ffmpegEngine.instance();
+    ff.FS('readdir', '.')
+      .filter((name) => /^frame-\d+\.(png|jpg)$/.test(name))
+      .forEach((name) => ff.FS('unlink', name));
+    await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: pattern, readOutput: false });
 
     // Read all generated frame files from FFmpeg MEMFS
-    const ff = ffmpegEngine.instance();
     const allNames = ff ? ff.FS('readdir', '.') : [];
     const interval = frameIntervalSeconds();
     const prefix = 'frame-';
@@ -295,18 +293,9 @@ const videoOperations = (() => {
       const args = ['-ss', core.formatTime(t), '-i', 'input', '-frames:v', '1', ...enc, outName];
       core.setStatus('frames', 'Extracting frame ' + (i + 1) + ' of ' + timestamps.length + '...', 'processing');
       try {
-        await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
-        // read the single file
-        try {
-          const ff = ffmpegEngine.instance();
-          const data = ff.FS('readFile', outName);
-          allFiles.push({ name: outName, data, ts: core.formatTime(t) });
-          count++;
-        } catch (e) {}
-        try {
-          const ff = ffmpegEngine.instance();
-          ff.FS('unlink', outName);
-        } catch (e) {}
+        const data = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
+        allFiles.push({ name: outName, data, ts: core.formatTime(t) });
+        count++;
       } catch (err) {
         core.setStatus('frames', 'Skipped frame ' + (i + 1) + ': ' + core.friendlyError(err), 'idle');
       }
@@ -362,13 +351,17 @@ const videoOperations = (() => {
       const video = document.createElement('video');
       video.preload = 'metadata';
       video.src = url;
-      const done = () => {
-        resolve({ duration: video.duration || 0, width: video.videoWidth, height: video.videoHeight });
+      const timeout = setTimeout(() => finish({}), 3000);
+      const finish = (meta) => {
+        clearTimeout(timeout);
         video.remove();
+        resolve(meta);
+      };
+      const done = () => {
+        finish({ duration: video.duration || 0, width: video.videoWidth, height: video.videoHeight });
       };
       video.addEventListener('loadedmetadata', done, { once: true });
-      video.addEventListener('error', () => resolve({}), { once: true });
-      setTimeout(() => resolve({}), 3000);
+      video.addEventListener('error', () => finish({}), { once: true });
     });
   }
 

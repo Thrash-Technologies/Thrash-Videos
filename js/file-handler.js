@@ -29,7 +29,9 @@ const fileHandler = (() => {
     });
 
     // Drag & drop
-    el.dropZone.addEventListener('click', () => el.input.click());
+    el.dropZone.addEventListener('click', (e) => {
+      if (e.target !== el.input) el.input.click();
+    });
     ['dragenter', 'dragover'].forEach((evt) => {
       el.dropZone.addEventListener(evt, (e) => {
         e.preventDefault();
@@ -47,12 +49,16 @@ const fileHandler = (() => {
       if (f && f.type.startsWith('video/')) handleFile(f, onFileReady);
     });
 
-    el.clearBtn.addEventListener('click', clearFile);
+    el.clearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearFile();
+    });
   }
 
   function handleFile(file, onFileReady) {
     if (!validate(file)) return;
     currentFile = file;
+    clearToolPreviews();
 
     // Release any previous preview URL
     if (currentUrl) {
@@ -61,6 +67,7 @@ const fileHandler = (() => {
     }
 
     currentUrl = core.createObjectURL(file);
+    const fileUrl = currentUrl;
 
     // Update info UI
     el.name.textContent = file.name;
@@ -69,15 +76,18 @@ const fileHandler = (() => {
     el.clearBtn.style.display = 'inline-block';
     el.preview.innerHTML = '';
 
-    readMetadata(file, currentUrl).then((meta) => {
+    readMetadata(file, fileUrl).then((meta) => {
+      if (currentFile !== file) return;
       if (meta.duration) el.duration.textContent = core.formatTime(meta.duration);
       if (meta.dimensions) el.dimensions.textContent = meta.dimensions.width + 'x' + meta.dimensions.height;
       if (meta.format) el.format.textContent = meta.format;
-      el.preview.appendChild(buildPreview(currentUrl));
-      if (onFileReady) onFileReady({ file, url: currentUrl, meta });
+      el.preview.appendChild(buildPreview(fileUrl));
+      if (onFileReady) onFileReady({ file, url: fileUrl, meta });
     }).catch((err) => {
-      el.preview.appendChild(buildPreview(currentUrl));
-      if (onFileReady) onFileReady({ file, url: currentUrl, meta: {} });
+      if (currentFile !== file) return;
+      console.error('[Thrash Video Tools] Failed to read video metadata:', err);
+      el.preview.appendChild(buildPreview(fileUrl));
+      if (onFileReady) onFileReady({ file, url: fileUrl, meta: {} });
     });
   }
 
@@ -102,22 +112,24 @@ const fileHandler = (() => {
       const video = document.createElement('video');
       video.preload = 'metadata';
       video.src = url;
+      const timeout = setTimeout(() => finish({}), 3000);
+      const finish = (meta) => {
+        clearTimeout(timeout);
+        video.remove();
+        resolve(meta);
+      };
       const loaded = () => {
         try {
           const duration = video.duration || 0;
           const dimensions = { width: video.videoWidth, height: video.videoHeight };
           let format = file.type.replace('video/', '').toUpperCase();
-          resolve({ duration, dimensions, format });
+          finish({ duration, dimensions, format });
         } catch (e) {
-          resolve({});
-        } finally {
-          video.remove();
+          finish({});
         }
       };
       video.addEventListener('loadedmetadata', loaded, { once: true });
-      video.addEventListener('error', () => resolve({}), { once: true });
-      // Timeout fallback
-      setTimeout(() => resolve({}), 3000);
+      video.addEventListener('error', () => finish({}), { once: true });
     });
   }
 
@@ -134,6 +146,7 @@ const fileHandler = (() => {
 
   function clearFile() {
     currentFile = null;
+    clearToolPreviews();
     if (currentUrl) {
       core.revokeObjectURL(currentUrl);
       currentUrl = null;
@@ -149,6 +162,14 @@ const fileHandler = (() => {
     el.format.textContent = '—';
     // Disable all tool buttons
     document.querySelectorAll('button[id^="btn"]').forEach((b) => { b.disabled = true; });
+  }
+
+  function clearToolPreviews() {
+    document.querySelectorAll('.preview-wrap video').forEach((video) => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    });
   }
 
   function getCurrentFile() { return currentFile; }

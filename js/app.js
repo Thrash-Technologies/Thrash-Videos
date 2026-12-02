@@ -24,6 +24,13 @@ const app = (() => {
     audio: 'statusAudio',
     frames: 'statusFrames',
   };
+  const outputIds = {
+    compressor: 'outputCompress',
+    trimmer: 'outputTrim',
+    gif: 'outputGif',
+    audio: 'outputAudio',
+    frames: 'outputFrames',
+  };
 
   let currentTool = 'compressor';
 
@@ -45,7 +52,7 @@ const app = (() => {
     // Enable/disable action button based on file presence
     updateActionButton();
     core.clearStatus(tool);
-    const output = document.getElementById('output' + tool.charAt(0).toUpperCase() + tool.slice(1));
+    const output = document.getElementById(outputIds[tool]);
     if (output) output.style.display = 'none';
   }
 
@@ -70,7 +77,7 @@ const app = (() => {
       core.setStatus(tool, friendly, 'failed');
       console.error('[Thrash Video Tools]', err);
     } finally {
-      btn.disabled = false;
+      btn.disabled = !fileHandler.getCurrentFile();
     }
   }
 
@@ -90,15 +97,14 @@ const app = (() => {
     const framesIntervalCustom = document.getElementById('framesIntervalCustom');
     const framesFormat = document.getElementById('framesFormat');
     const framesQualityField = document.getElementById('framesQualityField');
-    if (framesMode && framesInterval && framesIntervalCustom && framesFormat && framesQualityField) {
+    const framesTimestampsField = document.getElementById('framesTimestampsField');
+    if (framesMode && framesInterval && framesIntervalCustom && framesFormat && framesQualityField && framesTimestampsField) {
       const refresh = () => {
         const mode = framesMode.value;
         const custom = framesInterval.value === 'custom';
         framesIntervalCustom.style.display = custom ? 'inline-block' : 'none';
-        framesQualityField.style.display = framesFormat.value === 'jpg' ? 'block' : 'none';
-        // show a timestamp input only for specific-timestamps mode
-        const tsInput = document.getElementById('framesTimestamps');
-        if (tsInput) tsInput.style.display = mode === 'timestamps' ? 'block' : 'none';
+        framesQualityField.style.display = framesFormat.value === 'jpg' ? 'flex' : 'none';
+        framesTimestampsField.style.display = mode === 'timestamps' ? 'flex' : 'none';
       };
       framesMode.addEventListener('change', refresh);
       framesInterval.addEventListener('change', refresh);
@@ -109,10 +115,12 @@ const app = (() => {
     const audioFormat = document.getElementById('audioFormat');
     const audioBitrateField = document.getElementById('audioBitrateField');
     if (audioFormat && audioBitrateField) {
-      audioFormat.addEventListener('change', () => {
+      const refresh = () => {
         const lossy = audioFormat.value === 'mp3' || audioFormat.value === 'aac';
-        audioBitrateField.style.display = lossy ? 'block' : 'none';
-      });
+        audioBitrateField.style.display = lossy ? 'flex' : 'none';
+      };
+      audioFormat.addEventListener('change', refresh);
+      refresh();
     }
   }
 
