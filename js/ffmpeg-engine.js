@@ -75,8 +75,8 @@ const ffmpegEngine = (() => {
   function isReady() { return ready; }
   function isBusy() { return busy; }
 
-  // Run an ffmpeg command with one input file, return output file bytes as Uint8Array
-  async function process({ inputFile, inputName = 'input', args, outputName = 'output' }) {
+  // Run an ffmpeg command with one input file, optionally return output file bytes.
+  async function process({ inputFile, inputName = 'input', args, outputName = 'output', readOutput = true }) {
     if (busy) throw new Error('A video operation is already running. Please wait.');
     await init();
     busy = true;
@@ -89,8 +89,7 @@ const ffmpegEngine = (() => {
 
       await ffmpeg.run(...args);
 
-      const data = ffmpeg.FS('readFile', outputName);
-      return data;
+      return readOutput ? ffmpeg.FS('readFile', outputName) : null;
     } finally {
       try { ffmpeg.FS('unlink', inputName); } catch (e) {}
       try { ffmpeg.FS('unlink', outputName); } catch (e) {}

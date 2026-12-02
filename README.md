@@ -15,13 +15,13 @@
 
 ## Preview
 
-<p align="center"><img src="preview/compressor.png" width="48%"><img src="preview/trimmer.png" width="48%"></p>
+<p align="center"><img src="preview/compressor.png" width="48%" alt="Thrash Video Tools compressor screen"><img src="preview/trimmer.png" width="48%" alt="Thrash Video Tools trimmer screen"></p>
 
-> Compressor and Trimmer panels shown side by side in the dark theme.
+> Screenshots captured from the running app in the dark theme.
 
 ## Features
 
-**Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and estimated reduction displayed.
+**Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and size reduction displayed.
 **Video Trimmer:** start/end time selection with preview — stream-copy trim for fast cuts when compatible.
 **Video to GIF:** segment conversion with 5–20 FPS and width presets — aspect ratio preserved.
 **Extract Audio:** MP3 / WAV / AAC / FLAC output with bitrate selection for lossy formats — audio preview when supported.
@@ -33,16 +33,17 @@
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/thrash-tech/thrash-video-tools.git
+git clone https://github.com/Thrash-Technologies/Thrash-Videos.git
 # 2. Enter the project directory
-cd thrash-video-tools
-# 3. Add the FFmpeg.wasm build (required, see below)
+cd Thrash-Videos
+# 3. Add a compatible FFmpeg.wasm 0.11.x single-threaded build
+mkdir -p assets/ffmpeg
 cp /path/to/core.js assets/ffmpeg/core.js
 cp /path/to/core.wasm assets/ffmpeg/core.wasm
 # 4. Open index.html in a modern browser or serve via GitHub Pages
 ```
 
-FFmpeg.wasm is lazy-loaded from `assets/ffmpeg/` on first operation. Provide `core.js` and `core.wasm` yourself — the app will show a clear error if they are missing.
+The FFmpeg.wasm core files are not included in this repository. Provide the matching `core.js` and `core.wasm` files from a compatible FFmpeg.wasm 0.11.x single-threaded build; the app lazy-loads them from `assets/ffmpeg/` on the first operation and reports a clear error if they are missing. The core files must be served from the same origin as the app.
 
 ## Usage
 
@@ -66,13 +67,14 @@ FFmpeg.wasm is lazy-loaded from `assets/ffmpeg/` on first operation. Provide `co
 ## Project structure
 
 ```text
-thrash-video-tools/
+Thrash-Videos/
 ├── index.html          # single-page app, inline dark-gold styles
 ├── README.md           # this file
 ├── LICENSE             # GPL-3.0
 ├── manifest.json       # PWA manifest
-├── assets/ffmpeg/      # FFmpeg.wasm core.js + core.wasm (you provide)
-├── css/style.css       # retained for reference (inline styles take precedence)
+├── preview/            # README screenshots of the app
+├── assets/ffmpeg/      # add compatible FFmpeg.wasm core files to run tools
+├── css/style.css       # standalone stylesheet; index.html currently uses inline styles
 └── js/                 # app logic, 7 modules
     ├── app.js
     ├── core.js

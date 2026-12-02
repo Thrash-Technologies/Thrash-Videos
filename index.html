@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Thrash Video Tools</title><link rel="manifest" href="manifest.json"><style>
 :root{--bg:#1b1b1b;--panel:#242424;--card:#1f1f1f;--field:#141414;--border:#3a3a3a;--text:#d9d9d9;--heading:#fafafa;--muted:#8f8f8f;--accent:#fed001;--ink:#1b1b1b;--err:#ff6b6b;--ok:#7ed957;--font:"DM Sans","Inter","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;min-height:100vh;}
 a{color:var(--accent);text-decoration:underline;}
 
 /* Header */
@@ -14,11 +14,11 @@ a{color:var(--accent);text-decoration:underline;}
 .badge{display:inline-block;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:auto;}
 
 /* Shell */
-.app-shell{display:flex;max-width:1100px;margin:24px auto;padding:0 16px;gap:24px;flex:1;}
-@media (max-width:900px){.app-shell{flex-direction:column;}.file-panel{width:100%;}}
+.app-shell{display:grid;grid-template-columns:300px minmax(0,1fr);width:100%;max-width:1100px;margin:24px auto;padding:0 16px;gap:24px;flex:1;align-content:start;}
+@media (max-width:900px){.app-shell{grid-template-columns:1fr;}.file-panel{width:100%;}}
 
 /* Nav */
-.tool-nav{display:flex;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-shrink:0;}
+.tool-nav{display:flex;grid-column:1/-1;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-shrink:0;flex-wrap:wrap;}
 .nav-item{background:transparent;border:none;color:var(--muted);padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;border-bottom:2px solid transparent;}
 .nav-item:hover{color:var(--text);}
 .nav-item.active{color:var(--accent);font-weight:700;border-bottom-color:var(--accent);}
@@ -120,5 +120,11 @@ a{color:var(--accent);text-decoration:underline;}
 
 <div id="engineToast" class="toast">Loading FFmpeg engine&hellip;</div>
 
-<script src="js/app.js"></script><script src="js/core.js"></script><script src="js/file-handler.js"></script><script src="js/video-preview.js"></script><script src="js/ffmpeg-engine.js"></script><script src="js/video-operations.js"></script><script src="js/zip-handler.js"></script>
+<script src="js/core.js"></script>
+<script src="js/file-handler.js"></script>
+<script src="js/video-preview.js"></script>
+<script src="js/ffmpeg-engine.js"></script>
+<script src="js/zip-handler.js"></script>
+<script src="js/video-operations.js"></script>
+<script src="js/app.js"></script>
 </body></html>
