@@ -142,6 +142,18 @@ const app = (() => {
       ['previewTrim', 'previewGif', 'previewFrames'].forEach((vid) => {
         videoPreview.attach(vid, payload.url);
       });
+      // Pre-fill time range fields so the tools work right away
+      const dur = payload.meta && payload.meta.duration;
+      if (dur) {
+        [['trimStart', '00:00:00.000'], ['gifStart', '00:00:00.000']].forEach(([id, value]) => {
+          const el = document.getElementById(id);
+          if (el && !el.value) el.value = value;
+        });
+        [['trimEnd', dur], ['gifEnd', dur]].forEach(([id, value]) => {
+          const el = document.getElementById(id);
+          if (el && !el.value) el.value = core.formatTime(value);
+        });
+      }
     });
 
     wireOptions();

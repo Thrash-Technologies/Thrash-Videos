@@ -1,19 +1,32 @@
-/* Thrash Video Tools — FFmpeg.wasm engine (lazy-loaded, single instance) */
+/* Thrash Video Tools — FFmpeg.wasm engine (lazy-loaded, single instance)
+ *
+ * Assets are bundled locally under assets/ffmpeg/ (no CDN):
+ *   ffmpeg.min.js          @ffmpeg/ffmpeg 0.11.6 loader (window.FFmpeg)
+ *   ffmpeg-core.js         @ffmpeg/core 0.11.0 core
+ *   ffmpeg-core.wasm
+ *   ffmpeg-core.worker.js
+ *   046d...js              loader web-worker chunk
+ */
 
 const ffmpegEngine = (() => {
-  const CORE_JS = 'assets/ffmpeg/core.js';
-  const CORE_WASM = 'assets/ffmpeg/core.wasm';
+  const LOADER_JS = 'assets/ffmpeg/ffmpeg.min.js?v=2';
+  const CORE_JS = 'assets/ffmpeg/ffmpeg-core.js?v=2';
 
   let ffmpeg = null;
   let loading = false;
   let ready = false;
   let initError = null;
+  let loadPromise = null;
   let busy = false;
+
+  function absolute(path) {
+    return new URL(path, document.baseURI).href;
+  }
 
   const loadScript = (src) => new Promise((resolve, reject) => {
     const existing = document.querySelector('script[src="' + src + '"]');
     if (existing) {
-      if (window.createFFmpeg) return resolve();
+      if (window.FFmpeg) return resolve();
       existing.addEventListener('load', () => resolve(), { once: true });
       existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
       return;
@@ -26,45 +39,41 @@ const ffmpegEngine = (() => {
     document.head.appendChild(s);
   });
 
-  // Wait for window.createFFmpeg to become available
-  function waitForCreateFFmpeg(timeoutMs = 15000) {
-    return new Promise((resolve, reject) => {
-      if (window.createFFmpeg) return resolve(window.createFFmpeg);
-      const start = Date.now();
-      const check = () => {
-        if (window.createFFmpeg) return resolve(window.createFFmpeg);
-        if (Date.now() - start > timeoutMs) return reject(new Error('FFmpeg.wasm core did not expose createFFmpeg in time.'));
-        setTimeout(check, 100);
-      };
-      check();
-    });
-  }
-
   async function ensureLoaded() {
     if (ready) return ffmpeg;
-    if (initError) throw initError;
-    if (loading) {
-      // wait for in-flight load
-      while (loading) await new Promise((r) => setTimeout(r, 100));
-      if (ready) return ffmpeg;
-      if (initError) throw initError;
-      throw new Error('FFmpeg engine failed to load.');
-    }
-    loading = true;
-    try {
-      await loadScript(CORE_JS);
-      const createFFmpeg = await waitForCreateFFmpeg();
-      ffmpeg = createFFmpeg({ log: true });
-      // Note: core.wasm is fetched by FFmpeg.wasm automatically from the same path when run() is called,
-      // unless a custom wasm URL is configured. We keep CORE_WASM available alongside core.js.
-      ready = true;
-      return ffmpeg;
-    } catch (err) {
-      initError = err;
-      throw err;
-    } finally {
-      loading = false;
-    }
+    if (loadPromise) return loadPromise;
+
+    loadPromise = (async () => {
+      loading = true;
+      try {
+        if (!window.FFmpeg || !window.FFmpeg.createFFmpeg) {
+          await loadScript(absolute(LOADER_JS));
+        }
+        const createFFmpeg = window.FFmpeg && window.FFmpeg.createFFmpeg;
+        if (typeof createFFmpeg !== 'function') {
+          throw new Error('FFmpeg loader did not expose createFFmpeg');
+        }
+
+        ffmpeg = createFFmpeg({
+          log: false,
+          corePath: absolute(CORE_JS),
+        });
+        await ffmpeg.load();
+
+        ready = true;
+        initError = null;
+        return ffmpeg;
+      } catch (err) {
+        initError = err;
+        ready = false;
+        throw err;
+      } finally {
+        loading = false;
+        if (!ready) loadPromise = null;
+      }
+    })();
+
+    return loadPromise;
   }
 
   async function init() {
@@ -81,7 +90,6 @@ const ffmpegEngine = (() => {
     await init();
     busy = true;
     try {
-      // Clean slate
       try { ffmpeg.FS('unlink', inputName); } catch (e) {}
       try { ffmpeg.FS('unlink', outputName); } catch (e) {}
 
@@ -89,10 +97,12 @@ const ffmpegEngine = (() => {
 
       await ffmpeg.run(...args);
 
-      return readOutput ? ffmpeg.FS('readFile', outputName) : null;
+      if (!readOutput || outputName.includes('%')) return null;
+      return ffmpeg.FS('readFile', outputName);
     } finally {
       try { ffmpeg.FS('unlink', inputName); } catch (e) {}
-      try { ffmpeg.FS('unlink', outputName); } catch (e) {}
+      // Output files are kept in the in-memory FS on purpose: some operations
+      // (e.g. GIF palette) reuse a file produced by a previous run.
       busy = false;
     }
   }
@@ -102,6 +112,7 @@ const ffmpegEngine = (() => {
     ready = false;
     ffmpeg = null;
     initError = null;
+    loadPromise = null;
     loading = false;
   }
 

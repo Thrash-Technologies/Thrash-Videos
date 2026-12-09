@@ -72,6 +72,10 @@ const videoOperations = (() => {
     return new Uint8Array(await file.arrayBuffer());
   }
 
+  function sourceBase(file) {
+    return (file && file.name ? file.name : 'video').replace(/\.[^/.]+$/, '') || 'video';
+  }
+
   // ---- 1. Compressor ----
   async function compress() {
     const file = await requireFile();
@@ -103,7 +107,7 @@ const videoOperations = (() => {
     const redEl = document.getElementById('outReductionComp');
     if (redEl) redEl.textContent = reduction + '%';
 
-    return finishOutput('compressor', result, outName, 'outSizeComp', 'dlComp', null, null);
+    return finishOutput('compressor', result, sourceBase(file) + '_compressed.' + format, 'outSizeComp', 'dlComp', null, null);
   }
 
   // ---- 2. Trimmer ----
@@ -123,13 +127,19 @@ const videoOperations = (() => {
     const dur = endSec - startSec;
     const outName = 'output.' + format;
 
-    // Fast stream-copy trim when possible; seek before -i for speed
-    const args = ['-ss', core.formatTime(startSec), '-i', 'input', '-t', core.formatTime(dur), '-c', 'copy', outName];
+    // Seek before -i for speed. MP4 can stream-copy; WebM must re-encode.
+    const args = ['-ss', core.formatTime(startSec), '-to', core.formatTime(endSec), '-i', 'input'];
+    if (format === 'webm') {
+      args.push('-c:v', 'libvpx-vp9', '-crf', '30', '-b:v', '0', '-c:a', 'libopus');
+    } else {
+      args.push('-c', 'copy');
+    }
+    args.push(outName);
 
     core.setStatus('trimmer', 'Loading engine...', 'processing');
     const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
 
-    return finishOutput('trimmer', result, outName, 'outSizeTrim', 'dlTrim', 'previewTrim', 'video');
+    return finishOutput('trimmer', result, sourceBase(file) + '_trimmed.' + format, 'outSizeTrim', 'dlTrim', 'previewTrim', 'video');
   }
 
   // ---- 3. GIF ----
@@ -172,7 +182,7 @@ const videoOperations = (() => {
       '-filter_complex', filter, '-loop', '0', '-y', 'output.gif'];
     const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: 'output.gif' });
 
-    return finishOutput('gif', result, 'output.gif', 'outSizeGif', 'dlGif', 'gifPreview', 'gif');
+    return finishOutput('gif', result, sourceBase(file) + '.gif', 'outSizeGif', 'dlGif', 'gifPreview', 'gif');
   }
 
   // ---- 4. Extract Audio ----
@@ -201,7 +211,9 @@ const videoOperations = (() => {
     core.setStatus('audio', 'Loading engine...', 'processing');
     try {
       const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
-      return finishOutput('audio', result, outName, 'outSizeAudio', 'dlAudio', 'previewAudio', 'audio');
+      const audioEl = document.getElementById('previewAudio');
+      if (audioEl) { audioEl.src = core.createObjectURL(new Blob([result], { type: mimeFor(outName) })); audioEl.style.display = 'block'; activeBlobUrls.push(audioEl.src); }
+      return finishOutput('audio', result, sourceBase(file) + '.' + format, 'outSizeAudio', 'dlAudio', 'previewAudio', 'audio');
     } catch (err) {
       const msg = core.friendlyError(err);
       if (msg.toLowerCase().includes('audio') || msg.toLowerCase().includes('stream')) {
