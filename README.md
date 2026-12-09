@@ -87,6 +87,10 @@ Thrash-Videos/
 
 > Aim: ~10 source files. FFmpeg distribution files are excluded from that count.
 
+## Runs fully in the browser
+
+FFmpeg.wasm is vendored under `assets/ffmpeg/` (loader, core and WASM) — no CDN, no uploads. The first visit registers `coi-serviceworker.min.js` to enable `SharedArrayBuffer`, then reloads once; afterwards every tool works offline on GitHub Pages.
+
 ## License
 
 GPL-3.0. See `LICENSE`.
