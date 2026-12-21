@@ -49,6 +49,8 @@ The FFmpeg.wasm core files are not included in this repository. Provide the matc
 
 Selecting a new video file or clearing the current one removes previous outputs and frees their memory.
 
+Options and the active tool are remembered in local storage for your next visit. Press `Ctrl+Enter` (`Cmd+Enter` on macOS) to run the active tool.
+
 ```bash
 # 1. Select a video file (drag-and-drop or click browse)
 # 2. Choose a utility from the top navigation
