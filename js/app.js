@@ -34,6 +34,17 @@ const app = (() => {
 
   let currentTool = 'compressor';
 
+  // Remember the last tool and option values between visits (storage failures are ignored).
+  const STORE_KEY = 'thrash-videos:ui';
+  function readSaved() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function writeSaved(patch) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...readSaved(), ...patch })); } catch { /* storage blocked */ }
+  }
+  const savedUi = readSaved();
+  const optionControls = document.querySelectorAll('.tool-panel select[id], .tool-panel input[type="number"][id]');
+
   // Register status elements with core
   Object.entries(statusIds).forEach(([tool, id]) => {
     core.registerStatus(tool, document.getElementById(id));
@@ -41,6 +52,7 @@ const app = (() => {
 
   function showTool(tool) {
     currentTool = tool;
+    writeSaved({ tool });
     navItems.forEach((n) => {
       const active = n.dataset.tool === tool;
       n.classList.toggle('active', active);
@@ -162,10 +174,46 @@ const app = (() => {
       updateActionButton();
     });
 
-    wireOptions();
+    // Restore saved options before wiring dependent fields.
+    optionControls.forEach((el) => {
+      const v = savedUi.options ? savedUi.options[el.id] : undefined;
+      if (v === undefined) return;
+      if (el.tagName === 'SELECT') {
+        if ([...el.options].some((o) => o.value === String(v))) el.value = v;
+      } else {
+        el.value = v;
+      }
+    });
+    function saveOptions() {
+      const options = {};
+      optionControls.forEach((el) => { options[el.id] = el.value; });
+      writeSaved({ options });
+    }
+    optionControls.forEach((el) => {
+      el.addEventListener('change', saveOptions);
+      el.addEventListener('input', saveOptions);
+    });
 
-    // Show default tool
-    showTool('compressor');
+    wireOptions();
+    // Refresh dependent field visibility for restored select values.
+    optionControls.forEach((el) => { if (el.tagName === 'SELECT') el.dispatchEvent(new Event('change')); });
+
+    // Ctrl/Cmd+Enter runs the active tool.
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+      const target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        if (!(target.tagName === 'INPUT' && target.type === 'file')) return;
+      }
+      const btn = toolButtons[currentTool];
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      btn.click();
+    });
+
+    // Show the remembered tool (or the default).
+    const initialTool = savedUi.tool && toolButtons[savedUi.tool] ? savedUi.tool : 'compressor';
+    showTool(initialTool);
 
     // Engine preload notice (lazy; loads on first operation)
     const toast = document.getElementById('engineToast');
