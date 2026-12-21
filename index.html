@@ -23,6 +23,10 @@ a{color:var(--accent);text-decoration:underline;}
 .app-header h1 .accent{color:var(--accent);}
 .tagline{font-size:12.5px;color:var(--muted);margin-top:3px;}
 .badge{display:inline-block;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:auto;}
+.site-back{display:inline-block;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;white-space:nowrap;}
+.site-back:hover{color:var(--accent);border-color:var(--accent);}
+.site-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.app-footer .site-back{margin-left:6px;padding:2px 8px;}
 
 /* Shell */
 .app-shell{display:grid;grid-template-columns:300px minmax(0,1fr);width:100%;max-width:1100px;margin:24px auto;padding:0 16px;gap:24px;flex:1;align-content:start;}
@@ -120,7 +124,7 @@ a{color:var(--accent);text-decoration:underline;}
 /* Status bar colors */
 .err{color:var(--err);}.ok{color:var(--ok);}.info{color:var(--muted);}
 </style></head><body>
-<header class="app-header"><div class="header-inner"><div><h1>Thrash <span class="accent">Video</span> Tools</h1><div class="tagline">Local-first video utilities. No uploads. No accounts. No ads.</div></div><span class="badge">GitHub Pages</span></div></header>
+<header class="app-header"><div class="header-inner"><div><h1>Thrash <span class="accent">Video</span> Tools</h1><div class="tagline">Local-first video utilities. No uploads. No accounts. No ads.</div></div><span class="badge">GitHub Pages</span><a class="site-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" title="Back to the Thrash Technologies official website" data-site-link>← Official Website</a></div></header>
 
 <div class="app-shell">
 <nav class="tool-nav" aria-label="Choose a utility"><button class="nav-item active" data-tool="compressor" aria-pressed="true">Video Compressor</button><button class="nav-item" data-tool="trimmer" aria-pressed="false">Video Trimmer</button><button class="nav-item" data-tool="gif" aria-pressed="false">Video to GIF</button><button class="nav-item" data-tool="audio" aria-pressed="false">Extract Audio</button><button class="nav-item" data-tool="frames" aria-pressed="false">Video to Frames</button></nav>
@@ -140,7 +144,7 @@ a{color:var(--accent);text-decoration:underline;}
 </section>
 </div>
 
-<footer class="app-footer">Thrash Tech &mdash; Local-first. No uploads. No accounts. No ads.</footer>
+<footer class="app-footer">Thrash Tech &mdash; Local-first. No uploads. No accounts. No ads. <a class="site-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" data-site-link>Official Website</a></footer>
 
 <div id="engineToast" class="toast">Loading FFmpeg engine&hellip;</div>
 
