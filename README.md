@@ -22,8 +22,8 @@
 ## Features
 
 **Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and size reduction displayed.
-**Video Trimmer:** start/end time selection with preview — stream-copy trim for fast cuts when compatible.
-**Video to GIF:** segment conversion with 5–20 FPS and width presets — aspect ratio preserved.
+**Video Trimmer:** drag the start/end handles (or move the selected range) below the preview, or type exact times — stream-copy trim for fast cuts when compatible.
+**Video to GIF:** drag the segment handles below the preview or type times, with 5–20 FPS and width presets — aspect ratio preserved.
 **Extract Audio:** MP3 / WAV / AAC / FLAC output with bitrate selection for lossy formats — audio preview when supported.
 **Video to Frames:** interval or timestamp extraction to PNG/JPG — individual downloads and ZIP export.
 
@@ -79,13 +79,14 @@ Thrash-Videos/
 ├── preview/            # README screenshots of the app
 ├── assets/ffmpeg/      # add compatible FFmpeg.wasm core files to run tools
 ├── css/style.css       # standalone stylesheet; index.html currently uses inline styles
-└── js/                 # app logic, 7 modules
+└── js/                 # app logic, 8 modules
     ├── app.js
     ├── core.js
     ├── file-handler.js
     ├── video-preview.js
     ├── ffmpeg-engine.js
     ├── video-operations.js
+    ├── trim-range.js
     └── zip-handler.js
 ```
 
