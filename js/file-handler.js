@@ -22,7 +22,7 @@ const fileHandler = (() => {
     format: document.getElementById('metaFormat'),
   };
 
-  function init(onFileReady) {
+  function init(onFileReady, onFileCleared) {
     el.input.addEventListener('change', (e) => {
       const f = e.target.files[0];
       if (f) handleFile(f, onFileReady);
@@ -46,12 +46,13 @@ const fileHandler = (() => {
     });
     el.dropZone.addEventListener('drop', (e) => {
       const f = e.dataTransfer.files[0];
-      if (f && f.type.startsWith('video/')) handleFile(f, onFileReady);
+      if (f) handleFile(f, onFileReady);
     });
 
     el.clearBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       clearFile();
+      if (onFileCleared) onFileCleared();
     });
   }
 
@@ -93,15 +94,14 @@ const fileHandler = (() => {
 
   function validate(file) {
     if (!file) return false;
-    if (!file.type || !file.type.startsWith('video/')) {
+    const name = file.name.toLowerCase();
+    const okExt = ['.mp4', '.webm', '.mov', '.mkv', '.avi', '.m4v', '.ogg'].some((ext) => name.endsWith(ext));
+    if (file.type && !file.type.startsWith('video/') && !okExt) {
       alert('Please select a video file.');
       return false;
     }
-    // Basic extension check
-    const name = file.name.toLowerCase();
-    const okExt = ['.mp4', '.webm', '.mov', '.mkv', '.avi', '.ogg'].some((ext) => name.endsWith(ext));
     if (!okExt && !supportedTypes.includes(file.type)) {
-      alert('Unsupported file type. Try MP4, WebM, MOV, MKV, AVI, or OGG.');
+      alert('Unsupported file type. Try MP4, WebM, MOV, MKV, AVI, M4V, or OGG.');
       return false;
     }
     return true;
@@ -122,7 +122,7 @@ const fileHandler = (() => {
         try {
           const duration = video.duration || 0;
           const dimensions = { width: video.videoWidth, height: video.videoHeight };
-          let format = file.type.replace('video/', '').toUpperCase();
+          let format = file.type ? file.type.replace('video/', '').toUpperCase() : file.name.split('.').pop().toUpperCase();
           finish({ duration, dimensions, format });
         } catch (e) {
           finish({});

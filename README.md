@@ -47,6 +47,8 @@ The FFmpeg.wasm core files are not included in this repository. Provide the matc
 
 ## Usage
 
+Selecting a new video file or clearing the current one removes previous outputs and frees their memory.
+
 ```bash
 # 1. Select a video file (drag-and-drop or click browse)
 # 2. Choose a utility from the top navigation
@@ -57,7 +59,7 @@ The FFmpeg.wasm core files are not included in this repository. Provide the matc
 
 | Type | Content | Fields |
 |---|---|---|
-| Input | Video file | MP4, MOV, MKV, WebM, AVI, OGG |
+| Input | Video file | MP4, MOV, MKV, WebM, AVI, M4V, OGG |
 | Compressor | preset, resolution, format | Low/Balanced/High, Original–360p, MP4/WebM |
 | Trimmer | start, end, format | hh:mm:ss.ms, MP4/WebM |
 | GIF | start, end, FPS, width | 5/10/15/20 FPS, 320/480/640/custom px |

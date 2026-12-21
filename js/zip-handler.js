@@ -70,9 +70,10 @@ const zipHandler = (() => {
       writeUint32(lfh, p, data.byteLength); p += 4;   // uncompressed size
       writeUint16(lfh, p, nameBytes.length); p += 2;  // name length
       writeUint16(lfh, p, 0); p += 2;                 // extra length
+      lfh.set(nameBytes, 30);
 
       entries.push({ lfh, nameBytes, data, offset });
-      offset += lfh.length + nameBytes.length + data.byteLength;
+      offset += lfh.length + data.byteLength;
     }
 
     // Central directory
@@ -124,7 +125,6 @@ const zipHandler = (() => {
     p = 0;
     for (const e of entries) {
       out.set(e.lfh, p); p += e.lfh.length;
-      out.set(e.nameBytes, p); p += e.nameBytes.length;
       out.set(e.data, p); p += e.data.byteLength;
     }
     for (const cd of cdParts) {

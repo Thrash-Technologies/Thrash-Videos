@@ -2,6 +2,22 @@
 
 const videoOperations = (() => {
   const activeBlobUrls = [];
+  const toolBlobUrls = {};
+  let lastFramesZipUrl = null;
+
+  function revokeToolUrls(toolId) {
+    const list = toolBlobUrls[toolId];
+    if (!list) return;
+    list.forEach((u) => core.revokeObjectURL(u));
+    list.length = 0;
+  }
+
+  function makeUrl(toolId, blob) {
+    const url = core.createObjectURL(blob);
+    activeBlobUrls.push(url);
+    (toolBlobUrls[toolId] = toolBlobUrls[toolId] || []).push(url);
+    return url;
+  }
 
   function presetCrf(preset) {
     return { low: '18', balanced: '23', high: '28' }[preset] || '23';
@@ -17,9 +33,9 @@ const videoOperations = (() => {
   }
 
   function finishOutput(toolId, bytes, filename, sizeElId, dlId, previewId, previewType) {
+    revokeToolUrls(toolId);
     const blob = new Blob([bytes], { type: mimeFor(filename) });
-    const url = core.createObjectURL(blob);
-    activeBlobUrls.push(url);
+    const url = makeUrl(toolId, blob);
 
     const sizeEl = document.getElementById(sizeElId);
     if (sizeEl) sizeEl.textContent = core.formatBytes(bytes.length);
@@ -211,8 +227,6 @@ const videoOperations = (() => {
     core.setStatus('audio', 'Loading engine...', 'processing');
     try {
       const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
-      const audioEl = document.getElementById('previewAudio');
-      if (audioEl) { audioEl.src = core.createObjectURL(new Blob([result], { type: mimeFor(outName) })); audioEl.style.display = 'block'; activeBlobUrls.push(audioEl.src); }
       return finishOutput('audio', result, sourceBase(file) + '.' + format, 'outSizeAudio', 'dlAudio', 'previewAudio', 'audio');
     } catch (err) {
       const msg = core.friendlyError(err);
@@ -280,7 +294,7 @@ const videoOperations = (() => {
         let data;
         try { data = ff.FS('readFile', n); } catch (e) { data = new Uint8Array(0); }
         const idx = parseInt(n.replace(prefix, '').replace('.' + ext, ''), 10) || 0;
-        return { name: n, data, ts: core.formatTime(idx * interval) };
+        return { name: n, data, ts: core.formatTime((idx - 1) * interval) };
       });
     return await buildFramesOutput(files, format);
   }
@@ -317,6 +331,8 @@ const videoOperations = (() => {
   }
 
   async function buildFramesOutput(files, format, countOverride) {
+    revokeToolUrls('frames');
+    lastFramesZipUrl = null;
     const grid = document.getElementById('frameGrid');
     grid.innerHTML = '';
     const countEl = document.getElementById('frameCount');
@@ -326,8 +342,7 @@ const videoOperations = (() => {
     if (countEl) countEl.textContent = count;
 
     for (const f of files) {
-      const url = core.createObjectURL(new Blob([f.data], { type: mimeFor(f.name) }));
-      activeBlobUrls.push(url);
+      const url = makeUrl('frames', new Blob([f.data], { type: mimeFor(f.name) }));
       const item = document.createElement('div');
       item.className = 'frame-item';
       item.innerHTML = '<img src="' + url + '" alt="frame"><div class="ts">' + f.ts + '</div>' +
@@ -341,10 +356,15 @@ const videoOperations = (() => {
       core.setStatus('frames', 'Building ZIP...', 'processing');
       const zipFiles = files.map((f) => ({ name: f.name, data: f.data }));
       const blob = zipHandler.createZip(zipFiles);
-      const url = core.createObjectURL(blob);
-      activeBlobUrls.push(url);
-      zipBtn.href = url;
-      zipBtn.download = 'thrash-frames.zip';
+      if (lastFramesZipUrl) core.revokeObjectURL(lastFramesZipUrl);
+      const url = makeUrl('frames', blob);
+      lastFramesZipUrl = url;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thrash-frames.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       core.setStatus('frames', 'Completed. ' + count + ' frames.', 'completed');
     };
     zipBtn.style.display = 'inline-block';
@@ -377,11 +397,31 @@ const videoOperations = (() => {
     });
   }
 
-  // Cleanup all active object URLs
+  // Cleanup all active object URLs and reset output/preview UI
   function cleanup() {
     activeBlobUrls.forEach((u) => core.revokeObjectURL(u));
     activeBlobUrls.length = 0;
+    Object.keys(toolBlobUrls).forEach((k) => { toolBlobUrls[k].length = 0; });
+    lastFramesZipUrl = null;
     document.querySelectorAll('.output').forEach((o) => { o.style.display = 'none'; });
+    ['dlComp', 'dlTrim', 'dlGif', 'dlAudio'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.removeAttribute('href'); el.style.display = 'none'; }
+    });
+    const zipBtn = document.getElementById('dlFramesZip');
+    if (zipBtn) { zipBtn.onclick = null; zipBtn.style.display = 'none'; }
+    ['previewTrim', 'gifPreview', 'previewAudio'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        if (typeof el.pause === 'function') el.pause();
+        el.removeAttribute('src');
+        el.style.display = 'none';
+      }
+    });
+    const grid = document.getElementById('frameGrid');
+    if (grid) grid.innerHTML = '';
+    const countEl = document.getElementById('frameCount');
+    if (countEl) countEl.textContent = '0';
   }
 
   return { compress, trim, toGif, extractAudio, extractFrames, cleanup };
