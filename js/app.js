@@ -137,6 +137,8 @@ const app = (() => {
 
     // File handler
     fileHandler.init((payload) => {
+      videoOperations.cleanup();
+      Object.keys(statusIds).forEach((t) => core.clearStatus(t));
       updateActionButton();
       // Attach preview to each tool's video element
       ['previewTrim', 'previewGif', 'previewFrames'].forEach((vid) => {
@@ -154,6 +156,10 @@ const app = (() => {
           if (el && !el.value) el.value = core.formatTime(value);
         });
       }
+    }, () => {
+      videoOperations.cleanup();
+      Object.keys(statusIds).forEach((t) => core.clearStatus(t));
+      updateActionButton();
     });
 
     wireOptions();
