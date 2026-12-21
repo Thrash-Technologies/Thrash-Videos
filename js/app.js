@@ -33,6 +33,46 @@ const app = (() => {
   };
 
   let currentTool = 'compressor';
+  let mediaDuration = 0;
+  let trimTimeRange = null;
+  let gifTimeRange = null;
+
+  // Draggable start/end range synced with the time text inputs.
+  function wireTimeRange(containerId, startId, endId) {
+    const startInput = document.getElementById(startId);
+    const endInput = document.getElementById(endId);
+    const control = trimRange.create(document.getElementById(containerId), {
+      format: core.formatTime,
+      onChange: (start, end) => {
+        startInput.value = core.formatTime(start);
+        endInput.value = core.formatTime(end);
+      },
+    });
+    const syncFromInputs = () => {
+      if (mediaDuration <= 0) return;
+      const s = core.parseTime(startInput.value);
+      const e = core.parseTime(endInput.value);
+      if (s == null || e == null || s < 0 || s >= e || e > mediaDuration + 0.0005) return;
+      control.setRange(s, Math.min(e, mediaDuration));
+    };
+    startInput.addEventListener('input', syncFromInputs);
+    endInput.addEventListener('input', syncFromInputs);
+    return control;
+  }
+
+  function setTimeFields(duration) {
+    if (!(duration > 0)) {
+      ['trimStart', 'trimEnd', 'gifStart', 'gifEnd'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      return;
+    }
+    [['trimStart', 0], ['trimEnd', duration], ['gifStart', 0], ['gifEnd', duration]].forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = core.formatTime(value);
+    });
+  }
 
   // Remember the last tool and option values between visits (storage failures are ignored).
   const STORE_KEY = 'thrash-videos:ui';
@@ -147,7 +187,10 @@ const app = (() => {
       if (btn) btn.addEventListener('click', () => runCurrentTool());
     });
 
-    // File handler
+    // Draggable trim ranges + file handler
+    trimTimeRange = wireTimeRange('trimRange', 'trimStart', 'trimEnd');
+    gifTimeRange = wireTimeRange('gifRange', 'gifStart', 'gifEnd');
+
     fileHandler.init((payload) => {
       videoOperations.cleanup();
       Object.keys(statusIds).forEach((t) => core.clearStatus(t));
@@ -156,22 +199,18 @@ const app = (() => {
       ['previewTrim', 'previewGif', 'previewFrames'].forEach((vid) => {
         videoPreview.attach(vid, payload.url);
       });
-      // Pre-fill time range fields so the tools work right away
+      // Reset the drag ranges and time fields to the whole video
       const dur = payload.meta && payload.meta.duration;
-      if (dur) {
-        [['trimStart', '00:00:00.000'], ['gifStart', '00:00:00.000']].forEach(([id, value]) => {
-          const el = document.getElementById(id);
-          if (el && !el.value) el.value = value;
-        });
-        [['trimEnd', dur], ['gifEnd', dur]].forEach(([id, value]) => {
-          const el = document.getElementById(id);
-          if (el && !el.value) el.value = core.formatTime(value);
-        });
-      }
+      mediaDuration = dur || 0;
+      [trimTimeRange, gifTimeRange].forEach((r) => r && r.setDuration(mediaDuration));
+      setTimeFields(mediaDuration);
     }, () => {
       videoOperations.cleanup();
       Object.keys(statusIds).forEach((t) => core.clearStatus(t));
       updateActionButton();
+      mediaDuration = 0;
+      [trimTimeRange, gifTimeRange].forEach((r) => r && r.setDuration(0));
+      setTimeFields(0);
     });
 
     // Restore saved options before wiring dependent fields.
