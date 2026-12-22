@@ -155,7 +155,7 @@ const videoOperations = (() => {
     core.setStatus('trimmer', 'Loading engine...', 'processing');
     const result = await ffmpegEngine.process({ inputFile: bytes, inputName: 'input', args, outputName: outName });
 
-    return finishOutput('trimmer', result, sourceBase(file) + '_trimmed.' + format, 'outSizeTrim', 'dlTrim', 'previewTrim', 'video');
+    return finishOutput('trimmer', result, sourceBase(file) + '_trimmed.' + format, 'outSizeTrim', 'dlTrim', 'previewTrimOutput', 'video');
   }
 
   // ---- 3. GIF ----
@@ -410,7 +410,7 @@ const videoOperations = (() => {
     });
     const zipBtn = document.getElementById('dlFramesZip');
     if (zipBtn) { zipBtn.onclick = null; zipBtn.style.display = 'none'; }
-    ['previewTrim', 'gifPreview', 'previewAudio'].forEach((id) => {
+    ['previewTrim', 'previewTrimOutput', 'gifPreview', 'previewAudio'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         if (typeof el.pause === 'function') el.pause();

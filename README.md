@@ -22,7 +22,7 @@
 ## Features
 
 **Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and size reduction displayed.
-**Video Trimmer:** drag the start/end handles (or move the selected range) below the preview, or type exact times — stream-copy trim for fast cuts when compatible.
+**Video Trimmer:** drag the start/end handles (or move the selected range) below the preview, or type exact times — stream-copy trim for fast cuts when compatible. The trimmed result gets an inline preview player in the Output section.
 **Video to GIF:** drag the segment handles below the preview or type times, with 5–20 FPS and width presets — aspect ratio preserved.
 **Extract Audio:** MP3 / WAV / AAC / FLAC output with bitrate selection for lossy formats — audio preview when supported.
 **Video to Frames:** interval or timestamp extraction to PNG/JPG — individual downloads and ZIP export.
