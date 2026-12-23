@@ -25,7 +25,7 @@ const zipHandler = (() => {
   function dosDateTime(ts) {
     const d = ts ? new Date(ts) : new Date(1980, 0, 1);
     const year = d.getFullYear();
-    if (year < 1980) { return { time: 0, date: 0x2021 }; } // 1980-01-01 00:00
+    if (year < 1980) { return { time: 0, date: 0x0021 }; } // 1980-01-01 00:00
     const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() / 2);
     const dosDate = ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
     return { time: dosTime, date: dosDate };

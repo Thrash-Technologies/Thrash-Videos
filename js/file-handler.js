@@ -73,6 +73,10 @@ const fileHandler = (() => {
     // Update info UI
     el.name.textContent = file.name;
     el.size.textContent = core.formatBytes(file.size);
+    // Never show the previous file's details while the new ones load.
+    el.duration.textContent = '—';
+    el.dimensions.textContent = '—';
+    el.format.textContent = '—';
     el.info.style.display = 'block';
     el.clearBtn.style.display = 'inline-block';
     el.preview.innerHTML = '';
@@ -107,30 +111,13 @@ const fileHandler = (() => {
     return true;
   }
 
-  function readMetadata(file, url) {
-    return new Promise((resolve) => {
-      const video = document.createElement('video');
-      video.preload = 'metadata';
-      video.src = url;
-      const timeout = setTimeout(() => finish({}), 3000);
-      const finish = (meta) => {
-        clearTimeout(timeout);
-        video.remove();
-        resolve(meta);
-      };
-      const loaded = () => {
-        try {
-          const duration = video.duration || 0;
-          const dimensions = { width: video.videoWidth, height: video.videoHeight };
-          let format = file.type ? file.type.replace('video/', '').toUpperCase() : file.name.split('.').pop().toUpperCase();
-          finish({ duration, dimensions, format });
-        } catch (e) {
-          finish({});
-        }
-      };
-      video.addEventListener('loadedmetadata', loaded, { once: true });
-      video.addEventListener('error', () => finish({}), { once: true });
-    });
+  async function readMetadata(file, url) {
+    const { duration, width, height } = await core.probeVideo(url);
+    return {
+      duration,
+      dimensions: width && height ? { width, height } : null,
+      format: file.type ? file.type.replace('video/', '').toUpperCase() : file.name.split('.').pop().toUpperCase(),
+    };
   }
 
   function buildPreview(url) {

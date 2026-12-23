@@ -68,26 +68,48 @@ const core = (() => {
     if (el) { el.textContent = ''; el.className = 'status'; }
   }
 
+  // An error whose message is already written for the user.
+  function userError(message) {
+    const err = new Error(message);
+    err.forUser = true;
+    return err;
+  }
+
   // User-friendly error messages
   function friendlyError(err) {
+    if (err && err.forUser) return err.message;
     const msg = String(err && err.message ? err.message : err);
-    const lower = msg.toLowerCase();
-    if (lower.includes('ffmpeg') || lower.includes('wasm') || lower.includes('engine')) {
-      return 'Video processing engine failed to load or run. Make sure assets/ffmpeg/core.js and core.wasm are present.';
-    }
-    if (lower.includes('memory') || lower.includes('out of memory')) {
+    if (/memory|allocation/i.test(msg)) {
       return 'Not enough memory to process this video. Try a smaller file or lower resolution.';
     }
-    if (lower.includes('codec') || lower.includes('unsupported') || lower.includes('invalid')) {
-      return 'Unsupported video format or codec. Try MP4 (H.264) or WebM.';
-    }
-    if (lower.includes('audio') || lower.includes('no stream')) {
-      return 'This video has no audio stream to extract.';
-    }
-    if (lower.includes('time') || lower.includes('range')) {
-      return 'Invalid time range. Start must be before end and within the video.';
-    }
     return 'Processing failed: ' + msg;
+  }
+
+  // Read duration and dimensions with a temporary video element.
+  // Resolves to {} when the browser cannot play the format (FFmpeg may still read it).
+  function probeVideo(url) {
+    return new Promise((resolve) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      const finish = (meta) => {
+        clearTimeout(timeout);
+        video.removeAttribute('src');
+        resolve(meta);
+      };
+      const timeout = setTimeout(() => finish({}), 5000);
+      const done = () => {
+        const duration = Number.isFinite(video.duration) ? video.duration : 0;
+        finish({ duration, width: video.videoWidth, height: video.videoHeight });
+      };
+      video.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(video.duration)) return done();
+        // Recorded WebM files have no stored duration: seeking past the end makes the browser find it.
+        video.addEventListener('durationchange', () => { if (Number.isFinite(video.duration)) done(); });
+        video.currentTime = 1e9;
+      }, { once: true });
+      video.addEventListener('error', () => finish({}), { once: true });
+      video.src = url;
+    });
   }
 
   return {
@@ -100,5 +122,7 @@ const core = (() => {
     setStatus,
     clearStatus,
     friendlyError,
+    userError,
+    probeVideo,
   };
 })();

@@ -9,6 +9,7 @@ const videoPreview = (() => {
       core.revokeObjectURL(video.src);
     }
     video.src = url;
+    video.style.display = ''; // may have been hidden with the previous file
     if (play) {
       video.play().catch(() => {}); // autoplay may be blocked
     }
