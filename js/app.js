@@ -24,15 +24,9 @@ const app = (() => {
     audio: 'statusAudio',
     frames: 'statusFrames',
   };
-  const outputIds = {
-    compressor: 'outputCompress',
-    trimmer: 'outputTrim',
-    gif: 'outputGif',
-    audio: 'outputAudio',
-    frames: 'outputFrames',
-  };
 
   let currentTool = 'compressor';
+  let running = false; // one FFmpeg job at a time, whichever tool started it
   let mediaDuration = 0;
   let trimTimeRange = null;
   let gifTimeRange = null;
@@ -103,25 +97,22 @@ const app = (() => {
     });
     // Enable/disable action button based on file presence
     updateActionButton();
-    core.clearStatus(tool);
-    const output = document.getElementById(outputIds[tool]);
-    if (output) output.style.display = 'none';
   }
 
   function updateActionButton() {
     const hasFile = !!fileHandler.getCurrentFile();
     Object.values(toolButtons).forEach((b) => {
-      if (b) b.disabled = !hasFile;
+      if (b) b.disabled = running || !hasFile;
     });
   }
 
   async function runCurrentTool() {
     const tool = currentTool;
-    const btn = toolButtons[tool];
     const fn = ops[tool];
-    if (!fn) return;
+    if (!fn || running) return;
 
-    btn.disabled = true;
+    running = true;
+    updateActionButton();
     try {
       await fn();
     } catch (err) {
@@ -129,7 +120,8 @@ const app = (() => {
       core.setStatus(tool, friendly, 'failed');
       console.error('[Thrash Video Tools]', err);
     } finally {
-      btn.disabled = !fileHandler.getCurrentFile();
+      running = false;
+      updateActionButton();
     }
   }
 

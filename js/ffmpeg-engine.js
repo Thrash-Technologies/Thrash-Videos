@@ -18,6 +18,7 @@ const ffmpegEngine = (() => {
   let initError = null;
   let loadPromise = null;
   let busy = false;
+  const logLines = []; // recent FFmpeg output, used to explain a failed run
 
   function absolute(path) {
     return new URL(path, document.baseURI).href;
@@ -58,6 +59,10 @@ const ffmpegEngine = (() => {
           log: false,
           corePath: absolute(CORE_JS),
         });
+        ffmpeg.setLogger(({ message }) => {
+          logLines.push(String(message));
+          if (logLines.length > 200) logLines.shift();
+        });
         await ffmpeg.load();
 
         ready = true;
@@ -77,38 +82,70 @@ const ffmpegEngine = (() => {
   }
 
   async function init() {
-    await ensureLoaded();
-    return ffmpeg;
+    try {
+      return await ensureLoaded();
+    } catch (err) {
+      console.error('[Thrash Video Tools] Engine load failed:', err);
+      throw core.userError('The video engine could not be loaded. Check your connection, then reload the page.');
+    }
+  }
+
+  // FFmpeg.wasm does not report an exit code, so explain a missing output from its log.
+  function explainFailure() {
+    const log = logLines.join('\n');
+    if (/matches no streams|does not contain any stream/i.test(log)) {
+      return core.userError('This video does not contain the stream this tool needs (for example, no audio track).');
+    }
+    if (/Invalid data found|moov atom not found|could not find codec parameters/i.test(log)) {
+      return core.userError('This file could not be read as a video. It may be damaged or in an unsupported format.');
+    }
+    if (/memory|Cannot allocate/i.test(log)) return new Error('Out of memory.');
+    const last = logLines.filter((l) => /error|invalid|failed|not /i.test(l)).pop();
+    return new Error(last ? last.trim().slice(0, 200) : 'FFmpeg produced no output.');
   }
 
   function isReady() { return ready; }
   function isBusy() { return busy; }
 
-  // Run an ffmpeg command with one input file, optionally return output file bytes.
-  async function process({ inputFile, inputName = 'input', args, outputName = 'output', readOutput = true }) {
-    if (busy) throw new Error('A video operation is already running. Please wait.');
-    await init();
-    busy = true;
+  function unlink(name) {
+    try { ffmpeg.FS('unlink', name); } catch (e) { /* not there */ }
+  }
+
+  function listFiles(pattern) {
+    return ffmpeg.FS('readdir', '.').filter((name) => pattern.test(name));
+  }
+
+  // Run one FFmpeg command on one input file. Returns the bytes of outputName, or,
+  // when `collect` (a RegExp) is given, every matching file as [{ name, data }].
+  // Nothing is left behind in the in-memory file system.
+  async function process({ inputFile, inputName = 'input', args, outputName = 'output', collect = null }) {
+    if (busy) throw core.userError('A video operation is already running. Please wait.');
+    busy = true; // set before the first await so a second click cannot slip in
+    const outputs = () => (collect ? listFiles(collect) : listFiles(/^/).filter((n) => n === outputName));
     try {
-      try { ffmpeg.FS('unlink', inputName); } catch (e) {}
-      try { ffmpeg.FS('unlink', outputName); } catch (e) {}
-
+      await init();
+      logLines.length = 0;
+      outputs().forEach(unlink);
       ffmpeg.FS('writeFile', inputName, inputFile);
-
-      await ffmpeg.run(...args);
-
-      if (!readOutput || outputName.includes('%')) return null;
-      return ffmpeg.FS('readFile', outputName);
+      try {
+        await ffmpeg.run(...args);
+      } catch (err) {
+        await reset(); // the runtime cannot be used again after a crash
+        throw err;
+      }
+      const files = outputs().map((name) => ({ name, data: ffmpeg.FS('readFile', name) })).filter((f) => f.data.length);
+      if (!files.length) throw explainFailure();
+      return collect ? files : files[0].data;
     } finally {
-      try { ffmpeg.FS('unlink', inputName); } catch (e) {}
-      // Output files are kept in the in-memory FS on purpose: some operations
-      // (e.g. GIF palette) reuse a file produced by a previous run.
+      if (ffmpeg) {
+        unlink(inputName);
+        outputs().forEach(unlink);
+      }
       busy = false;
     }
   }
 
   async function reset() {
-    busy = false;
     ready = false;
     ffmpeg = null;
     initError = null;
@@ -116,7 +153,5 @@ const ffmpegEngine = (() => {
     loading = false;
   }
 
-  function instance() { return ffmpeg; }
-
-  return { process, isReady, isBusy, init, reset, ensureLoaded, instance };
+  return { process, isReady, isBusy, init, reset, ensureLoaded };
 })();
