@@ -232,13 +232,10 @@ const app = (() => {
     // Ctrl/Cmd+Enter runs the active tool.
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
-      const target = e.target;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        if (!(target.tagName === 'INPUT' && target.type === 'file')) return;
-      }
       const btn = toolButtons[currentTool];
       if (!btn || btn.disabled) return;
       e.preventDefault();
+      document.activeElement?.blur(); // applies a value that is still being typed
       btn.click();
     });
 

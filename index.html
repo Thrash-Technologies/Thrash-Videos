@@ -1,54 +1,23 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><script src="coi-serviceworker.min.js"></script>
-<script>
-  // One-time reload so the COOP/COEP service worker can take control.
-  if ('serviceWorker' in navigator && !window.crossOriginIsolated) {
-    navigator.serviceWorker.ready.then(function () {
-      if (!navigator.serviceWorker.controller && !sessionStorage.getItem('coi-ready-reload')) {
-        sessionStorage.setItem('coi-ready-reload', '1');
-        location.reload();
-      }
-    });
-  }
-</script><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#171717"><title>Thrash Video Tools</title><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.svg" type="image/svg+xml"><style>
+<html lang="en"><head><meta charset="UTF-8"><script src="js/register-sw.js"></script><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#1b1b1b"><title>Thrash Video Tools</title><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.svg" type="image/svg+xml"><style>
 :root{--bg:#171717;--panel:#202020;--card:#202020;--field:#171717;--border:#393939;--text:#f3f0e8;--heading:#f3f0e8;--muted:#a4a19a;--accent:#fed001;--ink:#171717;--err:#ff6b6b;--ok:#7ed957;--font:"DM Sans","Inter","Helvetica Neue",Arial,sans-serif;--mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;display:flex;flex-direction:column;min-height:100vh;}
 a{color:var(--accent);text-decoration:underline;}
 
-/* Header */
-.app-header{background:var(--panel);border-bottom:2px solid var(--accent);padding:16px 24px;}
-.header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
-.app-header h1{font-size:17px;color:var(--heading);}
-.app-header h1 .accent{color:var(--accent);}
-.tagline{font-size:12.5px;color:var(--muted);margin-top:3px;}
-.badge{display:inline-block;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:auto;}
-.site-back{display:inline-block;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;white-space:nowrap;}
-.site-back:hover{color:var(--accent);border-color:var(--accent);}
-.site-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-.app-footer .site-back{margin-left:6px;padding:2px 8px;}
 
 /* Shell */
 .app-shell{display:grid;grid-template-columns:300px minmax(0,1fr);width:100%;max-width:1100px;margin:24px auto;padding:0 16px;gap:24px;flex:1;align-content:start;}
-@media (max-width:900px){.app-shell{grid-template-columns:1fr;}.file-panel{width:100%;}}
-
-/* Nav */
-.tool-nav{display:flex;grid-column:1/-1;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-shrink:0;flex-wrap:wrap;}
-.nav-item{background:transparent;border:none;color:var(--muted);padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;border-bottom:2px solid transparent;}
-.nav-item:hover{color:var(--text);}
-.nav-item.active{color:var(--accent);font-weight:700;border-bottom-color:var(--accent);}
+@media (max-width:900px){.app-shell{grid-template-columns:1fr;}}
 
 /* Panels */
-.file-panel{width:300px;flex-shrink:0;}
+.file-panel{min-width:0;}
 .work-area{flex:1;min-width:0;}
 .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.45);}
 .file-card{display:flex;flex-direction:column;gap:12px;}
 .file-card h2{font-size:13px;color:var(--accent);margin-bottom:2px;}
 
 /* Drop zone */
-.drop-zone{border:2px dashed var(--border);border-radius:6px;padding:18px 12px;text-align:center;cursor:pointer;background:var(--field);transition:border-color .2s;}
-.drop-zone.dragover{border-color:var(--accent);background:#262626;}
-.drop-hint{color:var(--muted);font-size:12.5px;margin-bottom:8px;}
 .drop-zone input{display:none;}
 
 /* File info */
@@ -123,13 +92,25 @@ a{color:var(--accent);text-decoration:underline;}
 
 /* Status bar colors */
 .err{color:var(--err);}.ok{color:var(--ok);}.info{color:var(--muted);}
-</style></head><body>
-<header class="app-header"><div class="header-inner"><div><h1>Thrash <span class="accent">Video</span> Tools</h1><div class="tagline">Local-first video utilities. No uploads. No accounts. No ads.</div></div><span class="badge">GitHub Pages</span><a class="site-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" title="Back to the Thrash Technologies official website" data-site-link>← Official Website</a></div></header>
+</style><link rel="stylesheet" href="css/shell.css">
+</head><body>
+<header class="th-header">
+    <div class="th-brand">
+      <img src="favicon.svg" alt="" width="30" height="30">
+      <div>
+        <h1 class="th-wordmark">Thrash Video Tools</h1>
+        <p class="th-tagline">Local-first · No uploads · No accounts</p>
+      </div>
+    </div>
+    <div class="th-actions"><a class="th-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" title="Back to the Thrash Technologies official website" data-site-link>← Official Website</a></div>
+  </header>
+
+<nav class="th-nav" aria-label="Choose a utility"><button class="nav-item th-tab active" data-tool="compressor" aria-pressed="true">Video Compressor</button><button class="nav-item th-tab" data-tool="trimmer" aria-pressed="false">Video Trimmer</button><button class="nav-item th-tab" data-tool="gif" aria-pressed="false">Video to GIF</button><button class="nav-item th-tab" data-tool="audio" aria-pressed="false">Extract Audio</button><button class="nav-item th-tab" data-tool="frames" aria-pressed="false">Video to Frames</button></nav>
+
 
 <div class="app-shell">
-<nav class="tool-nav" aria-label="Choose a utility"><button class="nav-item active" data-tool="compressor" aria-pressed="true">Video Compressor</button><button class="nav-item" data-tool="trimmer" aria-pressed="false">Video Trimmer</button><button class="nav-item" data-tool="gif" aria-pressed="false">Video to GIF</button><button class="nav-item" data-tool="audio" aria-pressed="false">Extract Audio</button><button class="nav-item" data-tool="frames" aria-pressed="false">Video to Frames</button></nav>
 
-<aside class="file-panel"><section class="card file-card"><h2>Input Video</h2><div class="drop-zone" id="dropZone"><p class="drop-hint">Drag a video here, or click to browse</p><input type="file" id="fileInput" accept="video/*"><button class="btn btn-secondary" id="clearFile" style="display:none">Clear file</button></div><div class="file-info" id="fileInfo" style="display:none"><div class="file-meta"><span class="meta-label">File:</span> <span id="metaName" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Size:</span> <span id="metaSize" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Duration:</span> <span id="metaDuration" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Dimensions:</span> <span id="metaDimensions" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Format / Codec:</span> <span id="metaFormat" class="meta-value">—</span></div></div><div id="previewContainer"></div></section></aside>
+<aside class="file-panel"><section class="card file-card"><h2>Input Video</h2><div class="drop-zone th-drop" id="dropZone"><button type="button" class="btn">Choose a video</button><span class="th-hint">or drop it here<span class="th-keys">, or paste with Ctrl+V</span></span><input type="file" id="fileInput" accept="video/*"><button class="btn btn-secondary" id="clearFile" style="display:none">Clear file</button></div><div class="file-info" id="fileInfo" style="display:none"><div class="file-meta"><span class="meta-label">File:</span> <span id="metaName" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Size:</span> <span id="metaSize" class="meta-value"></span></div><div class="file-meta"><span class="meta-label">Duration:</span> <span id="metaDuration" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Dimensions:</span> <span id="metaDimensions" class="meta-value">—</span></div><div class="file-meta"><span class="meta-label">Format / Codec:</span> <span id="metaFormat" class="meta-value">—</span></div></div><div id="previewContainer"></div></section></aside>
 
 <section class="work-area">
 <article id="tool-compressor" class="tool-panel active"><h2>Video Compressor</h2><p class="tool-desc">Reduce file size by re-encoding. Processing happens in your browser.</p><div class="controls"><div class="field"><label>Compression preset</label><select id="compPreset"><option value="balanced">Balanced (recommended)</option><option value="low">Low compression</option><option value="high">High compression</option></select></div><div class="field"><label>Resolution</label><select id="compResolution"><option value="original">Original</option><option value="1080p">1080p</option><option value="720p">720p</option><option value="480p">480p</option><option value="360p">360p</option></select></div><div class="field"><label>Output format</label><select id="compFormat"><option value="mp4">MP4</option><option value="webm">WebM</option></select></div></div><div class="actions"><button class="btn btn-primary" id="btnCompress" disabled>Compress video</button></div><div class="status" id="statusCompress"></div><div class="output" id="outputCompress" style="display:none"><h3>Output</h3><div class="output-meta"><span class="meta-label">Output size:</span> <span id="outSizeComp" class="meta-value">—</span></div><div class="output-meta"><span class="meta-label">Size reduction:</span> <span id="outReductionComp" class="meta-value">—</span></div><a class="btn btn-success" id="dlComp" download>Download output</a></div></article>
@@ -144,7 +125,7 @@ a{color:var(--accent);text-decoration:underline;}
 </section>
 </div>
 
-<footer class="app-footer">Thrash Tech &mdash; Local-first. No uploads. No accounts. No ads. <a class="site-back" href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" data-site-link>Official Website</a></footer>
+<footer class="app-footer"><p class="th-shortcuts th-keys"><kbd>Ctrl</kbd>+<kbd>O</kbd> choose files · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</p>Thrash Technologies &mdash; Local-first. No uploads. No accounts. No ads. <a href="https://thrash-technologies.github.io/Official-Website/" target="_blank" rel="noopener noreferrer" data-site-link>Official Website</a></footer>
 
 <div id="engineToast" class="toast">Loading FFmpeg engine&hellip;</div>
 
@@ -156,4 +137,5 @@ a{color:var(--accent);text-decoration:underline;}
 <script src="js/video-operations.js"></script>
 <script src="js/trim-range.js"></script>
 <script src="js/app.js"></script>
+<script src="js/shell.js"></script>
 </body></html>
