@@ -46,7 +46,15 @@ FFmpeg.wasm is bundled in `assets/ffmpeg/` and loads on the first operation, so 
 
 Selecting a new video file or clearing the current one removes previous outputs and frees their memory.
 
-Options and the active tool are remembered in local storage for your next visit. Press `Ctrl+Enter` (`Cmd+Enter` on macOS) to run the active tool.
+Options and the active tool are remembered in local storage for your next visit. Drop files anywhere on the page or paste them.
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+O` | Choose files |
+| `Ctrl+V` | Paste copied files or a screenshot |
+| `Ctrl+Enter` | Run the active tool, also while typing in a field |
+
+On macOS use `Cmd` instead of `Ctrl`.
 
 ```bash
 # 1. Select a video file (drag-and-drop or click browse)
@@ -74,9 +82,13 @@ Thrash-Videos/
 ├── LICENSE             # GPL-3.0
 ├── manifest.json       # PWA manifest
 ├── preview/            # README screenshots of the app
-├── assets/ffmpeg/      # add compatible FFmpeg.wasm core files to run tools
+├── sw.js               # FFmpeg headers and the offline copy of the app
+├── assets/ffmpeg/      # bundled FFmpeg.wasm
+├── css/shell.css       # header, tabs and drop zone shared by all Thrash tools
 ├── css/style.css       # standalone stylesheet; index.html currently uses inline styles
-└── js/                 # app logic, 8 modules
+└── js/                 # app logic
+    ├── register-sw.js  # installs sw.js
+    ├── shell.js        # page-wide drop, paste and shortcuts, shared
     ├── app.js
     ├── core.js
     ├── file-handler.js
@@ -91,7 +103,9 @@ Thrash-Videos/
 
 ## Runs fully in the browser
 
-FFmpeg.wasm is vendored under `assets/ffmpeg/` (loader, core and WASM) — no CDN, no uploads. The first visit registers `coi-serviceworker.min.js` to enable `SharedArrayBuffer`, then reloads once; afterwards every tool works offline on GitHub Pages.
+FFmpeg.wasm is bundled under `assets/ffmpeg/` (loader, core and WASM), so no CDN or server is used. On the first visit the service worker `sw.js` is installed and the page reloads once: FFmpeg needs `SharedArrayBuffer`, which is only available on pages with the headers that `sw.js` adds.
+
+The app also works offline after the first visit. FFmpeg (about 25 MB) is stored the first time you run a tool, so run one tool online before you need it offline. Your files are never cached.
 
 ## License
 

@@ -16,6 +16,8 @@ Open an [issue](https://github.com/Thrash-Technologies/Thrash-Videos/issues) and
 | Path | Content |
 |---|---|
 | `index.html` | Page and styles |
+| `css/shell.css`, `js/shell.js` | Header, tabs, drop zone and shortcuts, the same in every Thrash tool: change them in all of them |
+| `sw.js`, `js/register-sw.js` | Offline copy of the app and the headers FFmpeg needs |
 | `js/app.js` | Navigation, options and running a tool |
 | `js/video-operations.js` | The five tools |
 | `js/ffmpeg-engine.js`, `assets/ffmpeg/` | FFmpeg.wasm |
