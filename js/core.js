@@ -93,10 +93,21 @@ const core = (() => {
       video.preload = 'metadata';
       const finish = (meta) => {
         clearTimeout(timeout);
+        document.removeEventListener('visibilitychange', restart);
         video.removeAttribute('src');
         resolve(meta);
       };
-      const timeout = setTimeout(() => finish({}), 5000);
+      // Browsers put off loading video in a tab that is not visible, so only count visible time.
+      let timeout;
+      const wait = () => {
+        timeout = setTimeout(() => (document.hidden ? wait() : finish({})), 5000);
+      };
+      wait();
+      document.addEventListener('visibilitychange', restart);
+      function restart() {
+        clearTimeout(timeout);
+        wait();
+      }
       const done = () => {
         const duration = Number.isFinite(video.duration) ? video.duration : 0;
         finish({ duration, width: video.videoWidth, height: video.videoHeight });
