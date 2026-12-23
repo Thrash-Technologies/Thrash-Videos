@@ -21,8 +21,8 @@
 
 ## Features
 
-**Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and size reduction displayed.
-**Video Trimmer:** drag the start/end handles (or move the selected range) below the preview, or type exact times — stream-copy trim for fast cuts when compatible. The trimmed result gets an inline preview player in the Output section.
+**Video Compressor:** re-encode with Low / Balanced / High presets and resolution options — output size and size reduction displayed. Smaller videos are never enlarged, and portrait videos keep their shape.
+**Video Trimmer:** drag the start/end handles (or move the selected range) below the preview, or type exact times — stream-copy trim for fast cuts when compatible, re-encoding otherwise. The trimmed result gets an inline preview player in the Output section.
 **Video to GIF:** drag the segment handles below the preview or type times, with 5–20 FPS and width presets — aspect ratio preserved.
 **Extract Audio:** MP3 / WAV / AAC / FLAC output with bitrate selection for lossy formats — audio preview when supported.
 **Video to Frames:** interval or timestamp extraction to PNG/JPG — individual downloads and ZIP export.
@@ -36,14 +36,11 @@
 git clone https://github.com/Thrash-Technologies/Thrash-Videos.git
 # 2. Enter the project directory
 cd Thrash-Videos
-# 3. Add a compatible FFmpeg.wasm 0.11.x single-threaded build
-mkdir -p assets/ffmpeg
-cp /path/to/core.js assets/ffmpeg/core.js
-cp /path/to/core.wasm assets/ffmpeg/core.wasm
-# 4. Open index.html in a modern browser or serve via GitHub Pages
+# 3. Serve the folder and open http://localhost:8000
+python3 -m http.server 8000
 ```
 
-The FFmpeg.wasm core files are not included in this repository. Provide the matching `core.js` and `core.wasm` files from a compatible FFmpeg.wasm 0.11.x single-threaded build; the app lazy-loads them from `assets/ffmpeg/` on the first operation and reports a clear error if they are missing. The core files must be served from the same origin as the app.
+FFmpeg.wasm is bundled in `assets/ffmpeg/` and loads on the first operation, so no CDN or extra download is needed.
 
 ## Usage
 
@@ -106,5 +103,5 @@ No video uploads, no remote processing, no analytics, no tracking, no accounts. 
 
 ## Connect
 
-[![GitHub](https://img.shields.io/badge/GitHub-fed001?logo=github&logoColor=1a1a00)](https://github.com/thrash-tech)
+[![GitHub](https://img.shields.io/badge/GitHub-fed001?logo=github&logoColor=1a1a00)](https://github.com/Thrash-Technologies)
 [![Thrash Tech](https://img.shields.io/badge/Thrash_Tech-2d2d2d?logo=googlechrome&logoColor=fed001)](https://thrash.tech)
